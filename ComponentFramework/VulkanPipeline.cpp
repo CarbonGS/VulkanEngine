@@ -1,7 +1,7 @@
 #include "VulkanRenderer.h"
 
 PipelineInfo VulkanRenderer::CreateGraphicsPipeline(VkDescriptorSetLayout descriptorSetLayout, const char* vertFile, const char* fragFile,
-    const char* tessCtrlFile, const char* tessEvalFile, const char* geomFile) {
+    const char* tessCtrlFile, const char* tessEvalFile, const char* geomFile, bool isShadowType) {
 
     PipelineInfo graphicsPipeInfo;
 
@@ -21,10 +21,13 @@ PipelineInfo VulkanRenderer::CreateGraphicsPipeline(VkDescriptorSetLayout descri
     VkPipelineShaderStageCreateInfo tessEvalStageInfo{};
     VkPipelineShaderStageCreateInfo geomStageInfo{};
 
-    if (vertFile != nullptr && fragFile != nullptr){
+    if (vertFile != nullptr){
         vertShaderCode = readFile(vertFile);
-        fragShaderCode = readFile(fragFile);
         vertShaderModule = createShaderModule(vertShaderCode);
+    }
+
+    if (fragFile != nullptr){
+        fragShaderCode = readFile(fragFile);
         fragShaderModule = createShaderModule(fragShaderCode);
     }
 
@@ -92,17 +95,19 @@ PipelineInfo VulkanRenderer::CreateGraphicsPipeline(VkDescriptorSetLayout descri
     inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     inputAssembly.primitiveRestartEnable = VK_FALSE;
 
+    VkExtent2D pipelineExtent = isShadowType ? VkExtent2D{ SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT } : swapChainExtent;
+
     VkViewport viewport{};
     viewport.x = 0.0f;
     viewport.y = 0.0f;
-    viewport.width = static_cast<float>(swapChainExtent.width);
-    viewport.height = static_cast<float>(swapChainExtent.height);
+    viewport.width = static_cast<float>(pipelineExtent.width);
+    viewport.height = static_cast<float>(pipelineExtent.height);
     viewport.minDepth = 0.0f;
     viewport.maxDepth = 1.0f;
 
     VkRect2D scissor{};
     scissor.offset = { 0, 0 };
-    scissor.extent = swapChainExtent;
+    scissor.extent = pipelineExtent;
 
     VkPipelineViewportStateCreateInfo viewportState{};
     viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
@@ -119,7 +124,9 @@ PipelineInfo VulkanRenderer::CreateGraphicsPipeline(VkDescriptorSetLayout descri
     rasterizer.lineWidth = 1.0f;
     rasterizer.cullMode = VK_CULL_MODE_BACK_BIT;
     rasterizer.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-    rasterizer.depthBiasEnable = VK_FALSE;
+    rasterizer.depthBiasEnable = isShadowType ? VK_TRUE : VK_FALSE;
+    rasterizer.depthBiasConstantFactor = isShadowType ? 1.25f : 0.0f;
+    rasterizer.depthBiasSlopeFactor = isShadowType ? 1.75f : 0.0f;
 
     VkPipelineMultisampleStateCreateInfo multisampling{};
     multisampling.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
@@ -142,15 +149,15 @@ PipelineInfo VulkanRenderer::CreateGraphicsPipeline(VkDescriptorSetLayout descri
     colorBlending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
     colorBlending.logicOpEnable = VK_FALSE;
     colorBlending.logicOp = VK_LOGIC_OP_COPY;
-    colorBlending.attachmentCount = 1;
-    colorBlending.pAttachments = &colorBlendAttachment;
+    colorBlending.attachmentCount = isShadowType ? 0 : 1;
+    colorBlending.pAttachments = isShadowType ? nullptr : &colorBlendAttachment;
     colorBlending.blendConstants[0] = 0.0f;
     colorBlending.blendConstants[1] = 0.0f;
     colorBlending.blendConstants[2] = 0.0f;
     colorBlending.blendConstants[3] = 0.0f;
 
     VkPushConstantRange range{};
-    range.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    range.stageFlags = isShadowType ? VK_SHADER_STAGE_VERTEX_BIT : (VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT);
     range.offset = 0;
     range.size = sizeof(ModelMatrixPushConst);
 
@@ -181,7 +188,13 @@ PipelineInfo VulkanRenderer::CreateGraphicsPipeline(VkDescriptorSetLayout descri
     pipelineInfo.pDepthStencilState = &depthStencil;
     pipelineInfo.pColorBlendState = &colorBlending;
     pipelineInfo.layout = graphicsPipeInfo.pipelineLayout;
-    pipelineInfo.renderPass = renderPass;
+    if (!isShadowType) {
+        pipelineInfo.renderPass = renderPass;
+    }
+    else if (isShadowType)
+    {
+        pipelineInfo.renderPass = renderShadowPass;
+    }
     pipelineInfo.subpass = 0;
     pipelineInfo.basePipelineHandle = VK_NULL_HANDLE;
 
@@ -191,7 +204,7 @@ PipelineInfo VulkanRenderer::CreateGraphicsPipeline(VkDescriptorSetLayout descri
 
     
     if (fragShaderModule) vkDestroyShaderModule(device, fragShaderModule, nullptr);
-    if (fragShaderModule) vkDestroyShaderModule(device, vertShaderModule, nullptr);
+    if (vertShaderModule) vkDestroyShaderModule(device, vertShaderModule, nullptr);
     if (tessCtrlModule) vkDestroyShaderModule(device, tessCtrlModule, nullptr);
     if (tessEvalModule) vkDestroyShaderModule(device, tessEvalModule, nullptr);
     if (geomModule) vkDestroyShaderModule(device, geomModule, nullptr);

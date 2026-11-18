@@ -27,9 +27,11 @@ private:
 
 	std::unordered_map<std::string, Actor*> actorsLookup;
 	std::vector<Actor*> actorLoop;
+	std::vector<std::string> actorNames; // For the ImGui display
 
 	Actor* brz;
 	Actor* mario;
+	Actor* groundCube;
 
 	int selectedActor;
 
@@ -37,6 +39,8 @@ private:
 	SDL_Gamepad* gamepad;
 	int stickLX, stickRX, stickLY, stickRY;
 	const int deadzone = 2000;
+	bool cameraMoveMode = false;
+	bool cameraRotateMode = false;
 
 	// Lights
 	std::vector<BufferMemory> lightsUBO;

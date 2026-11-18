@@ -38,21 +38,6 @@ void VulkanRenderer::RecordCommandBuffers(Recording start_stop) {
             if (vkBeginCommandBuffer(primaryCommandBuffer.commandBuffers[i], &beginInfo) != VK_SUCCESS) {
                 throw std::runtime_error("failed to begin recording command buffer!");
             }
-
-            VkRenderPassBeginInfo renderPassInfo{};
-            renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-            renderPassInfo.renderPass = renderPass;
-            renderPassInfo.framebuffer = swapChainFramebuffers[i];
-            renderPassInfo.renderArea.offset = { 0, 0 };
-            renderPassInfo.renderArea.extent = swapChainExtent;
-
-            std::array<VkClearValue, 2> clearValues{};
-            clearValues[0].color = { 0.0f, 0.0f, 0.0f, 1.0f };
-            clearValues[1].depthStencil = { 1.0f, 0 };
-
-            renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
-            renderPassInfo.pClearValues = clearValues.data();
-            vkCmdBeginRenderPass(primaryCommandBuffer.commandBuffers[i], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
         }
     }
     else if (start_stop == Recording::STOP) {
@@ -65,6 +50,49 @@ void VulkanRenderer::RecordCommandBuffers(Recording start_stop) {
                 throw std::runtime_error("failed to record command buffer!");
             }
         }
+    }
+}
+
+void VulkanRenderer::BeginShadowPass() {
+    for (size_t i = 0; i < primaryCommandBuffer.commandBuffers.size(); i++) {
+        VkRenderPassBeginInfo shadowPassInfo{};
+        shadowPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+        shadowPassInfo.renderPass = renderShadowPass;
+        shadowPassInfo.framebuffer = shadowFrameBuffer;
+        shadowPassInfo.renderArea.offset = { 0, 0 };
+        shadowPassInfo.renderArea.extent = { SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT };
+
+        VkClearValue clearValue{};
+        clearValue.depthStencil = { 1.0f, 0 };
+        shadowPassInfo.clearValueCount = 1;
+        shadowPassInfo.pClearValues = &clearValue;
+
+        vkCmdBeginRenderPass(primaryCommandBuffer.commandBuffers[i], &shadowPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+    }
+}
+
+void VulkanRenderer::EndShadowPass() {
+    for (size_t i = 0; i < primaryCommandBuffer.commandBuffers.size(); i++) {
+        vkCmdEndRenderPass(primaryCommandBuffer.commandBuffers[i]);
+    }
+}
+
+void VulkanRenderer::BeginMainPass() {
+    for (size_t i = 0; i < primaryCommandBuffer.commandBuffers.size(); i++) {
+        VkRenderPassBeginInfo renderPassInfo{};
+        renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+        renderPassInfo.renderPass = renderPass;
+        renderPassInfo.framebuffer = swapChainFramebuffers[i];
+        renderPassInfo.renderArea.offset = { 0, 0 };
+        renderPassInfo.renderArea.extent = swapChainExtent;
+
+        std::array<VkClearValue, 2> clearValues{};
+        clearValues[0].color = { 0.0f, 0.0f, 0.0f, 1.0f };
+        clearValues[1].depthStencil = { 1.0f, 0 };
+
+        renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
+        renderPassInfo.pClearValues = clearValues.data();
+        vkCmdBeginRenderPass(primaryCommandBuffer.commandBuffers[i], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
     }
 }
 

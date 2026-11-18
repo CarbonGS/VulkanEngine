@@ -2,6 +2,7 @@
 
 #include "VulkanRenderer.h"
 #include <DualQuat.h>
+#include <DQMath.h>
 #include <MMath.h>
 
 using namespace MATH;
@@ -33,6 +34,8 @@ public:
 
     // Setters
     bool setPerspective(Vec4 perspective_);
+    void translate(const Vec3& delta);
+    void rotate(float yawDeg, float pitchDeg);
 
 
 };

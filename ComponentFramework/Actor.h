@@ -18,6 +18,7 @@ private:
 
 	DescriptorSetInfo descSetInfo;
 	PipelineInfo pipelineInfo;
+	PipelineInfo shadowPipelineInfo{};
 
 	bool highlighted = false;
 
@@ -33,12 +34,14 @@ public:
 	virtual void Update(const float dt);
 
 	void Render(VulkanRenderer* renderer) const;
+	void RenderShadow(VulkanRenderer* renderer) const;
 
 	bool createTexture(Sampler2D texture_);
 	bool createMesh(IndexedVertexBuffer mesh_);
 
 	// Setters
 	void setModelMatrix(Matrix4 matrix_);
+	void setShadowPipeline(PipelineInfo shadowPipelineInfo_);
 	void setHighlighState(const bool state);
 	void rotate(const Quaternion& deltaOrient);
 	void translate(const Vec3& delta);

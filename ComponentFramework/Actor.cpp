@@ -23,6 +23,9 @@ void Actor::OnCreate(Vec3 pos_, Vec3 vel_, Quaternion orient_, DescriptorSetInfo
 void Actor::OnDestroy(VulkanRenderer* renderer)
 {
 	renderer->DestroyPipeline(pipelineInfo);
+	if (shadowPipelineInfo.pipeline != VK_NULL_HANDLE) {
+		renderer->DestroyPipeline(shadowPipelineInfo);
+	}
 	renderer->DestroyDescriptorSet(descSetInfo);
 	renderer->DestroySampler2D(texture);
 	renderer->DestroyIndexedMesh(mesh);
@@ -40,6 +43,19 @@ void Actor::Render(VulkanRenderer* renderer) const
 	renderer->BindDescriptorSet(pipelineInfo.pipelineLayout, descSetInfo.descriptorSet);
 	renderer->BindPipeline(pipelineInfo.pipeline);
 	renderer->SetPushConstant(pipelineInfo, modelMatrix, highlighted);
+	renderer->DrawIndexed(mesh);
+}
+
+void Actor::RenderShadow(VulkanRenderer* renderer) const
+{
+	if (shadowPipelineInfo.pipeline == VK_NULL_HANDLE) {
+		return;
+	}
+
+	renderer->BindMesh(mesh);
+	renderer->BindDescriptorSet(shadowPipelineInfo.pipelineLayout, descSetInfo.descriptorSet);
+	renderer->BindPipeline(shadowPipelineInfo.pipeline);
+	renderer->SetPushConstant(shadowPipelineInfo, modelMatrix, highlighted);
 	renderer->DrawIndexed(mesh);
 }
 
@@ -68,6 +84,11 @@ bool Actor::createMesh(IndexedVertexBuffer mesh_)
 void Actor::setModelMatrix(Matrix4 matrix_)
 {
 	modelMatrix = matrix_;
+}
+
+void Actor::setShadowPipeline(PipelineInfo shadowPipelineInfo_)
+{
+	shadowPipelineInfo = shadowPipelineInfo_;
 }
 
 void Actor::setHighlighState(const bool state)

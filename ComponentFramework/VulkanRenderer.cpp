@@ -6,6 +6,7 @@ VulkanRenderer::VulkanRenderer(): /// Initialize all the variables
     window(nullptr), instance(nullptr), debugMessenger(0), surface(0),device(nullptr),
     windowWidth(0), windowHeight(0),presentQueue(0),graphicsQueue(nullptr), renderPass(0), swapChain(0),
     swapChainExtent{},swapChainImageFormat{}, depthImage(0), depthImageMemory(0),depthImageView(0),
+    renderShadowPass(0), shadowImage(0), shadowDepthImageMemory(0), shadowDepthImageView(0), shadowSampler(0), shadowFrameBuffer(0),
     numSwapchains(0), currentFrame(0), physicalDevice(VK_NULL_HANDLE), MAX_FRAMES_IN_FLIGHT(2), sdlEvent{} {
      
  }
@@ -41,7 +42,9 @@ bool VulkanRenderer::OnCreate(){
     createImageViews();
     createRenderPass();
     createDepthResources();
-    createFramebuffers();  
+    createShadowRenderPass();
+    createShadowResources();
+    createFramebuffers();
     createCommandPool();
     CreateCommandBuffers();
     createSyncObjects();
@@ -81,6 +84,7 @@ bool VulkanRenderer::OnCreate(){
 void VulkanRenderer::OnDestroy() {
     vkDeviceWaitIdle(device); /// Wait for all commands to clear
     destroySwapChain();
+    destroyShadowResources();
 
     ImGui_ImplVulkan_Shutdown();
     ImGui_ImplSDL3_Shutdown();
@@ -477,13 +481,97 @@ void VulkanRenderer::createRenderPass() {
 }
 
 
-
 void VulkanRenderer::createDepthResources() {
     VkFormat depthFormat = findDepthFormat();
 
     createImage(swapChainExtent.width, swapChainExtent.height, depthFormat, VK_IMAGE_TILING_OPTIMAL, 
             VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, depthImage, depthImageMemory);
     depthImageView = createImageView(depthImage, depthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
+}
+
+void VulkanRenderer::createShadowRenderPass() {
+    VkAttachmentDescription depthAttachment{};
+    depthAttachment.format = findDepthFormat();
+    depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
+    depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    depthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    depthAttachment.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; /// DescriptorSetBuilder::populateDescriptorSet() hardcodes this layout for every combined image sampler
+
+    VkAttachmentReference depthAttachmentRef{};
+    depthAttachmentRef.attachment = 0;
+    depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+    VkSubpassDescription subpass{};
+    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+    subpass.colorAttachmentCount = 0;
+    subpass.pDepthStencilAttachment = &depthAttachmentRef;
+
+    std::array<VkSubpassDependency, 2> dependencies{};
+    dependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
+    dependencies[0].dstSubpass = 0;
+    dependencies[0].srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    dependencies[0].dstStageMask = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+    dependencies[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    dependencies[0].dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    dependencies[0].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
+
+    dependencies[1].srcSubpass = 0;
+    dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
+    dependencies[1].srcStageMask = VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+    dependencies[1].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    dependencies[1].srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    dependencies[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    dependencies[1].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
+
+    VkRenderPassCreateInfo renderPassInfo{};
+    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+    renderPassInfo.attachmentCount = 1;
+    renderPassInfo.pAttachments = &depthAttachment;
+    renderPassInfo.subpassCount = 1;
+    renderPassInfo.pSubpasses = &subpass;
+    renderPassInfo.dependencyCount = static_cast<uint32_t>(dependencies.size());
+    renderPassInfo.pDependencies = dependencies.data();
+
+    if (vkCreateRenderPass(device, &renderPassInfo, nullptr, &renderShadowPass) != VK_SUCCESS) {
+        throw std::runtime_error("failed to create shadow render pass!");
+    }
+}
+
+void VulkanRenderer::createShadowResources()
+{
+    VkFormat depthFormat = findDepthFormat();
+
+    createImage(SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT, depthFormat, VK_IMAGE_TILING_OPTIMAL,
+        VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, shadowImage, shadowDepthImageMemory);
+    shadowDepthImageView = createImageView(shadowImage, depthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
+    createShadowSampler();
+
+    shadowMapSampler.image = shadowImage;
+    shadowMapSampler.imageDeviceMemory = shadowDepthImageMemory;
+    shadowMapSampler.imageView = shadowDepthImageView;
+    shadowMapSampler.sampler = shadowSampler;
+
+    VkFramebufferCreateInfo frameBufferInfo{};
+    frameBufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+    frameBufferInfo.renderPass = renderShadowPass;
+    frameBufferInfo.attachmentCount = 1;
+    frameBufferInfo.pAttachments = &shadowDepthImageView;
+    frameBufferInfo.width = SHADOW_MAP_WIDTH;
+    frameBufferInfo.height = SHADOW_MAP_HEIGHT;
+    frameBufferInfo.layers = 1;
+    vkCreateFramebuffer(device, &frameBufferInfo, nullptr, &shadowFrameBuffer);
+}
+
+void VulkanRenderer::destroyShadowResources() {
+    vkDestroyFramebuffer(device, shadowFrameBuffer, nullptr);
+    vkDestroySampler(device, shadowSampler, nullptr);
+    vkDestroyImageView(device, shadowDepthImageView, nullptr);
+    vkDestroyImage(device, shadowImage, nullptr);
+    vkFreeMemory(device, shadowDepthImageMemory, nullptr);
+    vkDestroyRenderPass(device, renderShadowPass, nullptr);
 }
 
 VkFormat VulkanRenderer::findSupportedFormat(const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags features) {

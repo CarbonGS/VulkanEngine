@@ -32,6 +32,8 @@
 #include <Hash.h>
 using namespace MATH;
 
+constexpr uint32_t SHADOW_MAP_WIDTH = 2048;
+constexpr uint32_t SHADOW_MAP_HEIGHT = 2048;
 
 #ifdef NDEBUG /// only use validation layers if in debug mode
 const bool enableValidationLayers = false;
@@ -153,6 +155,7 @@ public: /// Member functions
         VkImageUsageFlags usage, VkMemoryPropertyFlags properties, VkImage& image, VkDeviceMemory& imageMemory);
     void createTextureSampler(Sampler2D& texture2D) const;
     void DestroySampler2D(Sampler2D& texture2D);
+    void createShadowSampler();
     
 
     /// See DescriptorSetBuilder.cpp
@@ -162,7 +165,7 @@ public: /// Member functions
 
     /// See VulkanPipeline.cpp
     PipelineInfo CreateGraphicsPipeline(VkDescriptorSetLayout descriptorSetLayout, const char* vertFile, const char* fragFile,
-        const char* tessCtrlFile = nullptr, const char* tessEvalFile = nullptr, const char* geomFile = nullptr);
+        const char* tessCtrlFile = nullptr, const char* tessEvalFile = nullptr, const char* geomFile = nullptr, bool isShadowType = false);
     void BindPipeline(VkPipeline pipeline);
     void DestroyPipeline(PipelineInfo pipeline);
     static std::vector<char> readFile(const std::string& filename);
@@ -187,12 +190,16 @@ public:
     void CreateCommandBuffers();
     void DestroyCommandBuffers();
     void RecordCommandBuffers(Recording start_stop);
+    void BeginShadowPass();
+    void EndShadowPass();
+    void BeginMainPass();
     void SetPushConstant(const PipelineInfo pipelineInfo, const Matrix4& modelMatrix_, const uint32_t highlight);
     
-    /// Some inlined getter and setters 
+    /// Some inlined getter and setters
     SDL_Window* getWindow() { return window; }
     VkDevice getDevice() { return device; }
     uint32_t getNumSwapchains() { return numSwapchains; }
+    Sampler2D& GetShadowMapSampler() { return shadowMapSampler; }
    
 
     template<class T>
@@ -223,6 +230,7 @@ public:
 
 
 private: /// Private member variables
+
     const uint32_t MAX_FRAMES_IN_FLIGHT;
     uint32_t numSwapchains;
     uint32_t currentFrame;
@@ -236,12 +244,20 @@ private: /// Private member variables
     VkPhysicalDevice physicalDevice;
     VkDevice device;
     VkRenderPass renderPass;
+    VkRenderPass renderShadowPass;
     VkImage depthImage;
+    VkImage shadowImage;
     VkDeviceMemory depthImageMemory;
+    VkDeviceMemory shadowDepthImageMemory;
     VkImageView depthImageView;
+    VkImageView shadowDepthImageView;
+    VkSampler shadowSampler;
+    Sampler2D shadowMapSampler{}; /// Convenience view of the shadow image/view/sampler above, for DescriptorSetBuilder::add()
     VkSwapchainKHR swapChain;
     VkFormat swapChainImageFormat;
     VkExtent2D swapChainExtent;
+
+    VkFramebuffer shadowFrameBuffer;
 
     // imgui
     VkDescriptorPool imguiDescriptorPool;
@@ -281,6 +297,9 @@ private:
     void createRenderPass();
     void createFramebuffers();
     void createDepthResources();
+    void createShadowRenderPass();
+    void createShadowResources();
+    void destroyShadowResources();
    
     void CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties, VkBuffer& buffer, VkDeviceMemory& bufferMemory);
     void CopyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);

@@ -23,6 +23,7 @@ layout(binding = 1) uniform LightsUBO {
  vec4 diffuse[MAX_LIGHTS];
  vec4 specular[MAX_LIGHTS];
  vec4 ambient;
+ mat4 lightSpaceMatrix;
  uint numLights;
 } lights;
 
@@ -31,6 +32,7 @@ layout (location = 1) out vec3 eyeDir;
 layout (location = 2) out vec2 fragTexCoords;
 layout (location = 3) out vec3 lightDir[MAX_LIGHTS];
 layout (location = 7) out flat uint highlighted;
+layout (location = 8) out vec4 lightSpacePos;
 
 
 void main() {
@@ -49,5 +51,7 @@ void main() {
 		lightDir[i] = normalize(lightLocFromVertex[i]); /// Create the light direction.
 	}
 	
-	gl_Position =  camera.projectionMatrix * camera.viewMatrix * push.modelMatrix * vVertex; 
+	lightSpacePos = lights.lightSpaceMatrix * push.modelMatrix * vVertex;
+
+	gl_Position =  camera.projectionMatrix * camera.viewMatrix * push.modelMatrix * vVertex;
 }

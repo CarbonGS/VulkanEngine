@@ -34,12 +34,13 @@ struct CameraData {
     Matrix4 viewMatrix;
 };
 
-#define MAX_LIGHTS 4 
+#define MAX_LIGHTS 4
 struct LightsData {
     Vec4 pos[MAX_LIGHTS];
     Vec4 diffuse[MAX_LIGHTS];
     Vec4 specular[MAX_LIGHTS];
     Vec4 ambient;
+    Matrix4 lightSpaceMatrix; /// view-projection of the shadow-casting light, placed before the scalar below to keep it 16-byte aligned
     uint32_t numLights = 0;
 };
 
