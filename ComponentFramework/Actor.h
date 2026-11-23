@@ -3,6 +3,7 @@
 #include "CoreStructs.h"
 #include "VulkanRenderer.h"
 #include <Quaternion.h>
+#include "Camera.h"
 
 using namespace MATH;
 
@@ -26,8 +27,7 @@ public:
 
 	Actor();
 
-	void OnCreate(Vec3 pos_, Vec3 vel_, Quaternion orient_,
-		DescriptorSetInfo descSetInfo_, PipelineInfo pipelineInfo_, Vec3 scale_ = Vec3(1.0f, 1.0f, 1.0f));
+	void OnCreate(Vec3 pos_, Vec3 vel_, Quaternion orient_, Vec3 scale_ = Vec3(1.0f, 1.0f, 1.0f));
 
 	void OnDestroy(VulkanRenderer* renderer);
 
@@ -36,24 +36,29 @@ public:
 	void Render(VulkanRenderer* renderer) const;
 	void RenderShadow(VulkanRenderer* renderer) const;
 
-	bool createTexture(Sampler2D texture_);
-	bool createMesh(IndexedVertexBuffer mesh_);
+	bool CreateTexture(Sampler2D texture_);
+	bool CreateMesh(IndexedVertexBuffer mesh_);
 
 	// Setters
-	void setModelMatrix(Matrix4 matrix_);
-	void setShadowPipeline(PipelineInfo shadowPipelineInfo_);
-	void setHighlighState(const bool state);
-	void rotate(const Quaternion& deltaOrient);
-	void translate(const Vec3& delta);
+	void SetModelMatrix(Matrix4 matrix_);
+	void SetShadowPipeline(PipelineInfo shadowPipelineInfo_);
+	void SetHighlighState(const bool state);
+	void Rotate(const Quaternion& deltaOrient);
+	void Translate(const Vec3& delta);
 
 	// Getters
 	// Non modifiable (or at least shouldn't be)
 	const Quaternion GetOriention() const;
-	const PipelineInfo GetPipeline() const;
-	const IndexedVertexBuffer& GetMesh() const;
 
-	// Modifiable
-	DescriptorSetInfo& GetDesc();
-	Sampler2D& GetSampler();
+	// Helpers
+
+	/// <summary>
+	/// CreatePipeline generates the vulkan pipeline for this actor so it can be rendered - supports casting shadows
+	/// </summary>
+	/// <param name="camera"> The Current Scene's Camera </param>
+	/// <param name="lights"> The Current Scene's lights </param>
+	/// <param name="renderer"> The Engines Vulkan Renderer </param>
+	/// <param name="shadowType" (OPTIONAL) > If this actor casts shadows (default false) </param>
+	void CreatePipeline(Camera& camera, const std::vector<BufferMemory> lights, VulkanRenderer& renderer, const bool shadowType = false);
 };
 

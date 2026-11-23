@@ -29,10 +29,6 @@ private:
 	std::vector<Actor*> actorLoop;
 	std::vector<std::string> actorNames; // For the ImGui display
 
-	Actor* brz;
-	Actor* mario;
-	Actor* groundCube;
-
 	int selectedActor;
 
 	// Gamepad

@@ -145,6 +145,7 @@
     <ClCompile Include="MemoryMonitor.cpp" />
     <ClCompile Include="MemoryMonitor.h" />
     <ClCompile Include="Profiler.cpp" />
+    <ClCompile Include="StorageSystem.cpp" />
     <ClCompile Include="VulkanCommandBuffer.cpp" />
     <ClCompile Include="OpenGLRenderer.cpp" />
     <ClCompile Include="SceneManager.cpp" />
@@ -178,6 +179,7 @@
     <ClInclude Include="Scene0.h" />
     <ClInclude Include="SceneManager.h" />
     <ClInclude Include="Scene.h" />
+    <ClInclude Include="StorageSystem.h" />
     <ClInclude Include="Timer.h" />
     <ClInclude Include="tiny_obj_loader.h" />
     <ClInclude Include="CoreStructs.h" />

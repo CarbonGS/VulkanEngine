@@ -76,89 +76,42 @@ bool Scene0::OnCreate() {
 		Quaternion orient = QMath::angleAxisRotation(90.0f, Vec3(0.0f, 1.0f, 0.0f));
 
 		// Mario actor creation
-		mario = actorPool.Acquire();
-
-		mario->createTexture(vRenderer->Create2DTextureImage("./textures/mario_fire.png"));
-		mario->createMesh(vRenderer->LoadModelIndexed("./meshes/Mario.obj"));
-
-		DescriptorSetBuilder marioDescriptorSetBuilder(vRenderer->getDevice());
-		marioDescriptorSetBuilder.add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT, 1, camera->getCameraUBO());
-		marioDescriptorSetBuilder.add(1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-			VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 1, lightsUBO);
-		marioDescriptorSetBuilder.add(2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1, &mario->GetSampler());
-		marioDescriptorSetBuilder.add(3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1, &vRenderer->GetShadowMapSampler());
-		DescriptorSetInfo marioDescSetInfo = marioDescriptorSetBuilder.BuildDescriptorSet(vRenderer->getNumSwapchains());
-		PipelineInfo marioPipelineInfo = vRenderer->CreateGraphicsPipeline(marioDescSetInfo.descriptorSetLayout, "shaders/multiPhong.vert.spv", "shaders/multiPhong.frag.spv");
-		PipelineInfo marioShadowPipelineInfo = vRenderer->CreateGraphicsPipeline(
-			marioDescSetInfo.descriptorSetLayout, "shaders/shadowMap.vert.spv", nullptr,
-			nullptr, nullptr,
-			nullptr,
-			true
-		);
-
-		mario->OnCreate(Vec3(0.0f, -1.0f, 0.0f), Vec3(0, 0, 0), orient, marioDescSetInfo, marioPipelineInfo, Vec3(0.5f, 0.5f, 0.5f));
-		mario->setShadowPipeline(marioShadowPipelineInfo);
+		Actor* mario = actorPool.Acquire();
 
 		actorsLookup["mario"] = mario;
 		actorLoop.push_back(mario);
 		actorNames.push_back("Mario");
 
+		mario->CreateTexture(vRenderer->Create2DTextureImage("./textures/mario_fire.png"));
+		mario->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Mario.obj"));
+		mario->CreatePipeline(*camera, lightsUBO, *vRenderer, true);
+		mario->OnCreate(Vec3(0.0f, -1.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(0.5f, 0.5f, 0.5f));
+
 		// BRZ actor creation
-		brz = actorPool.Acquire();
-
-		brz->createTexture(vRenderer->Create2DTextureImage("./textures/brz.png"));
-		brz->createMesh(vRenderer->LoadModelIndexed("./meshes/brz.obj"));
-
-		DescriptorSetBuilder brzDescriptorSetBuilder(vRenderer->getDevice());
-		brzDescriptorSetBuilder.add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT, 1, camera->getCameraUBO());
-		brzDescriptorSetBuilder.add(1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-			VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 1, lightsUBO);
-		brzDescriptorSetBuilder.add(2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1, &brz->GetSampler());
-		brzDescriptorSetBuilder.add(3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1, &vRenderer->GetShadowMapSampler());
-		DescriptorSetInfo brzDescSetInfo = brzDescriptorSetBuilder.BuildDescriptorSet(vRenderer->getNumSwapchains());
-
-		PipelineInfo brzPipelineInfo = vRenderer->CreateGraphicsPipeline(brzDescSetInfo.descriptorSetLayout, "shaders/multiPhong.vert.spv", "shaders/multiPhong.frag.spv");
-		PipelineInfo brzShadowPipelineInfo = vRenderer->CreateGraphicsPipeline(
-			brzDescSetInfo.descriptorSetLayout, "shaders/shadowMap.vert.spv", nullptr,
-			nullptr, nullptr,
-			nullptr,
-			true
-		);
-
-		brz->OnCreate(Vec3(0, 0, 0), Vec3(0, 0, 0), orient, brzDescSetInfo, brzPipelineInfo);
-		brz->setShadowPipeline(brzShadowPipelineInfo);
+		Actor* brz = actorPool.Acquire();
 
 		actorsLookup["brz"] = brz;
 		actorLoop.push_back(brz);
 		actorNames.push_back("BRZ");
 
+		brz->CreateTexture(vRenderer->Create2DTextureImage("./textures/brz.png"));
+		brz->CreateMesh(vRenderer->LoadModelIndexed("./meshes/brz.obj"));
+		brz->CreatePipeline(*camera, lightsUBO, *vRenderer, true);
+		brz->OnCreate(Vec3(0, 0, 0), Vec3(0, 0, 0), orient);
+
 		// Ground cube
-		groundCube = actorPool.Acquire();
+		Actor* groundCube = actorPool.Acquire();
 
-		groundCube->createTexture(vRenderer->Create2DTextureImage("./textures/white.png"));
-		groundCube->createMesh(vRenderer->LoadModelIndexed("./meshes/Cube.obj"));
-
-		DescriptorSetBuilder groundCubeDescriptorSetBuilder(vRenderer->getDevice());
-		groundCubeDescriptorSetBuilder.add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT, 1, camera->getCameraUBO());
-		groundCubeDescriptorSetBuilder.add(1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-			VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 1, lightsUBO);
-		groundCubeDescriptorSetBuilder.add(2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1, &groundCube->GetSampler());
-		groundCubeDescriptorSetBuilder.add(3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1, &vRenderer->GetShadowMapSampler());
-		DescriptorSetInfo groundCubeDescSetInfo = groundCubeDescriptorSetBuilder.BuildDescriptorSet(vRenderer->getNumSwapchains());
-
-		PipelineInfo groundCubePipelineInfo = vRenderer->CreateGraphicsPipeline(groundCubeDescSetInfo.descriptorSetLayout, "shaders/multiPhong.vert.spv", "shaders/multiPhong.frag.spv");
-		PipelineInfo groundCubeShadowPipelineinfo = vRenderer->CreateGraphicsPipeline(
-			groundCubeDescSetInfo.descriptorSetLayout, "shaders/shadowMap.vert.spv", nullptr,
-			nullptr, nullptr,
-			nullptr
-		);
-
-		groundCube->OnCreate(Vec3(0.0f, -2.0f, 0.0f), Vec3(0, 0, 0), orient, groundCubeDescSetInfo, groundCubePipelineInfo, Vec3(25.0f, 0.25f, 15.0f));
-		
 		actorsLookup["groundCube"] = groundCube;
 		actorLoop.push_back(groundCube);
 		actorNames.push_back("Ground Cube");
 
+		groundCube->CreateTexture(vRenderer->Create2DTextureImage("./textures/white.png"));
+		groundCube->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Cube.obj"));
+		groundCube->CreatePipeline(*camera, lightsUBO, *vRenderer);
+		groundCube->OnCreate(Vec3(0.0f, -2.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(25.0f, 0.25f, 15.0f));
+
+		/// AUDIO FILES
 		// Load mp3
 		audioSystem.loadSoundFromFile("mp3File", "./AudioFiles/soundtrack1.mp3", FMOD_DEFAULT, nullptr);
 		// Load flac
@@ -263,7 +216,7 @@ void Scene0::HandleEvents(const SDL_Event& sdlEvent) {
 				break;
 			case SDLK_5:
 				highlightState ? highlightState = false : highlightState = true;
-				actorLoop[selectedActor]->setHighlighState(highlightState);
+				actorLoop[selectedActor]->SetHighlighState(highlightState);
 				break;
 			case SDLK_6:
 				selectedActor = (selectedActor + 1) % actorLoop.size();
@@ -279,21 +232,21 @@ void Scene0::HandleEvents(const SDL_Event& sdlEvent) {
 			{
 			case SDL_GAMEPAD_BUTTON_DPAD_UP:
 				highlightState ? highlightState = false : highlightState = true;
-				actorLoop[selectedActor]->setHighlighState(highlightState);
+				actorLoop[selectedActor]->SetHighlighState(highlightState);
 				break;
 			case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
 				highlightState = false;
-				actorLoop[selectedActor]->setHighlighState(highlightState);
+				actorLoop[selectedActor]->SetHighlighState(highlightState);
 				selectedActor = (selectedActor + 1) % actorLoop.size();
 				highlightState = true;
-				actorLoop[selectedActor]->setHighlighState(highlightState);
+				actorLoop[selectedActor]->SetHighlighState(highlightState);
 				break;
 			case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
 				highlightState = false;
-				actorLoop[selectedActor]->setHighlighState(highlightState);
+				actorLoop[selectedActor]->SetHighlighState(highlightState);
 				selectedActor = (selectedActor - 1 + static_cast<int>(actorLoop.size())) % static_cast<int>(actorLoop.size());
 				highlightState = true;
-				actorLoop[selectedActor]->setHighlighState(highlightState);
+				actorLoop[selectedActor]->SetHighlighState(highlightState);
 				break;
 			case SDL_GAMEPAD_BUTTON_LEFT_STICK:
 				cameraMoveMode = !cameraMoveMode;
@@ -356,14 +309,16 @@ void Scene0::Update(const float deltaTime) {
 		{
 			Quaternion yaw = QMath::angleAxisRotation(leftStickXInput * rotationSpeed * deltaTime, Vec3(0.0f, 1.0f, 0.0f));
 			Quaternion pitch = QMath::angleAxisRotation(leftStickYInput * rotationSpeed * deltaTime, Vec3(1.0f, 0.0f, 0.0f));
-			actorLoop[selectedActor]->rotate(yaw * pitch);
+			actorLoop[selectedActor]->Rotate(yaw * pitch);
 		}
 	}
 
 	// Mario spins on his own unless the player has selected him to steer with the stick
-	if (actorLoop[selectedActor] != mario)
+	auto it = actorsLookup.find("mario");
+
+	if (actorLoop[selectedActor] != it->second)
 	{
-		mario->rotate(QMath::angleAxisRotation(rotationSpeed * deltaTime, Vec3(0.0f, 1.0f, 0.0f)));
+		it->second->Rotate(QMath::angleAxisRotation(rotationSpeed * deltaTime, Vec3(0.0f, 1.0f, 0.0f)));
 	}
 
 	// Right stick: rotates the camera when toggled on (click right stick), otherwise moves the selected actor
@@ -384,7 +339,7 @@ void Scene0::Update(const float deltaTime) {
 		if (rightStickXInput != 0.0f || rightStickYInput != 0.0f)
 		{
 			// Stick up reports a negative value, so flip it to move up on screen
-			actorLoop[selectedActor]->translate(Vec3(rightStickXInput * moveSpeed * deltaTime, -rightStickYInput * moveSpeed * deltaTime, 0.0f));
+			actorLoop[selectedActor]->Translate(Vec3(rightStickXInput * moveSpeed * deltaTime, -rightStickYInput * moveSpeed * deltaTime, 0.0f));
 		}
 	}
 

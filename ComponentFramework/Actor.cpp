@@ -3,7 +3,7 @@
 Actor::Actor()
 {}
 
-void Actor::OnCreate(Vec3 pos_, Vec3 vel_, Quaternion orient_, DescriptorSetInfo descSetInfo_, PipelineInfo pipelineInfo_, Vec3 scale_)
+void Actor::OnCreate(Vec3 pos_, Vec3 vel_, Quaternion orient_, Vec3 scale_)
 {
 	// Initialize physics base values
 	pos = pos_;
@@ -13,11 +13,6 @@ void Actor::OnCreate(Vec3 pos_, Vec3 vel_, Quaternion orient_, DescriptorSetInfo
 
 	// Set model data
 	modelMatrix = MMath::translate(pos_) * MMath::toMatrix4(orient_) * MMath::scale(scale_.x, scale_.y, scale_.z);
-
-	// Assign descriptor set
-	descSetInfo = descSetInfo_;
-
-	pipelineInfo = pipelineInfo_;
 }
 
 void Actor::OnDestroy(VulkanRenderer* renderer)
@@ -59,7 +54,7 @@ void Actor::RenderShadow(VulkanRenderer* renderer) const
 	renderer->DrawIndexed(mesh);
 }
 
-bool Actor::createTexture(Sampler2D texture_)
+bool Actor::CreateTexture(Sampler2D texture_)
 {
 	if (!&texture_)
 	{
@@ -70,7 +65,7 @@ bool Actor::createTexture(Sampler2D texture_)
 	return true;
 }
 
-bool Actor::createMesh(IndexedVertexBuffer mesh_)
+bool Actor::CreateMesh(IndexedVertexBuffer mesh_)
 {
 	if (!&mesh)
 	{
@@ -81,27 +76,27 @@ bool Actor::createMesh(IndexedVertexBuffer mesh_)
 	return true;
 }
 
-void Actor::setModelMatrix(Matrix4 matrix_)
+void Actor::SetModelMatrix(Matrix4 matrix_)
 {
 	modelMatrix = matrix_;
 }
 
-void Actor::setShadowPipeline(PipelineInfo shadowPipelineInfo_)
+void Actor::SetShadowPipeline(PipelineInfo shadowPipelineInfo_)
 {
 	shadowPipelineInfo = shadowPipelineInfo_;
 }
 
-void Actor::setHighlighState(const bool state)
+void Actor::SetHighlighState(const bool state)
 {
 	highlighted = state;
 }
 
-void Actor::rotate(const Quaternion& deltaOrient)
+void Actor::Rotate(const Quaternion& deltaOrient)
 {
 	orient = QMath::normalize(deltaOrient * orient);
 }
 
-void Actor::translate(const Vec3& delta)
+void Actor::Translate(const Vec3& delta)
 {
 	pos += delta;
 }
@@ -111,22 +106,26 @@ const Quaternion Actor::GetOriention() const
 	return orient;
 }
 
-const PipelineInfo Actor::GetPipeline() const
+void Actor::CreatePipeline(Camera& camera, const std::vector<BufferMemory> lights, VulkanRenderer& renderer, const bool shadowType)
 {
-	return pipelineInfo;
-}
+	DescriptorSetBuilder DescSetBuilder(renderer.getDevice());
+	DescSetBuilder.add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT, 1, camera.getCameraUBO());
+	DescSetBuilder.add(1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+		VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 1, lights);
+	DescSetBuilder.add(2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1, &texture);
+	DescSetBuilder.add(3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1, &renderer.GetShadowMapSampler());
+	descSetInfo = DescSetBuilder.BuildDescriptorSet(renderer.getNumSwapchains());
+	
+	pipelineInfo = renderer.CreateGraphicsPipeline(descSetInfo.descriptorSetLayout, "shaders/multiPhong.vert.spv", "shaders/multiPhong.frag.spv");
 
-DescriptorSetInfo& Actor::GetDesc()
-{
-	return descSetInfo;
-}
+	if (shadowType) {
+		shadowPipelineInfo = renderer.CreateGraphicsPipeline(
+			descSetInfo.descriptorSetLayout, "shaders/shadowMap.vert.spv", nullptr,
+			nullptr, nullptr,
+			nullptr,
+			shadowType
+		);
 
-Sampler2D& Actor::GetSampler()
-{
-	return texture;
-}
-
-const IndexedVertexBuffer& Actor::GetMesh() const
-{
-	return mesh;
+		SetShadowPipeline(shadowPipelineInfo);
+	}
 }
