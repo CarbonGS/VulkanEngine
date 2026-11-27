@@ -4,6 +4,7 @@
 #include <string>
 #include "Renderer.h"
 #include "Audio.h"
+#include "StorageSystem.h"
 
 class SceneManager  {\
 public:
@@ -32,6 +33,7 @@ private:
 	class Timer* timer;
 
 	Audio audioSystem;
+	StorageSystem storageSystem;
 	Renderer* renderer;
 	unsigned int fps;
 	bool isRunning;

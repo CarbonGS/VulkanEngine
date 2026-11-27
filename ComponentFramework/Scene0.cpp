@@ -7,11 +7,11 @@
 #include "VulkanRenderer.h"
 #include "OpenGLRenderer.h"
 #include "Profiler.h"
+#include <string>
 
 
-
-Scene0::Scene0(Renderer *renderer_, Audio& audioSystem_):
-	Scene(renderer_, audioSystem_),renderer(renderer_),
+Scene0::Scene0(Renderer *renderer_, Audio& audioSystem_, StorageSystem& storageSystem_):
+	Scene(renderer_, audioSystem_),renderer(renderer_),storageSystem(storageSystem_),
 	camera(nullptr), actorPool(5), audioSystem(audioSystem_),
 	selectedActor(0), stickLX(0), stickRX(0), stickLY(0), stickRY(0)
 {
@@ -75,41 +75,94 @@ bool Scene0::OnCreate() {
 
 		Quaternion orient = QMath::angleAxisRotation(90.0f, Vec3(0.0f, 1.0f, 0.0f));
 
-		// Mario actor creation
-		Actor* mario = actorPool.Acquire();
+		auto loaded = storageSystem.Load(actorPool);
+		
+		if (!loaded.empty()) {
+			for (Actor* actor : loaded)
+			{
+				actorsLookup[(actor->GetName())] = actor;
+				actorNames.push_back(actor->GetName());
+				actorLoop.push_back(actor);
 
-		actorsLookup["mario"] = mario;
-		actorLoop.push_back(mario);
-		actorNames.push_back("Mario");
+				std::string path;
+				path = "./textures/";
+				path.append(actor->GetName());
+				path.append(".png"); // png is default format
 
-		mario->CreateTexture(vRenderer->Create2DTextureImage("./textures/mario_fire.png"));
-		mario->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Mario.obj"));
-		mario->CreatePipeline(*camera, lightsUBO, *vRenderer, true);
-		mario->OnCreate(Vec3(0.0f, -1.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(0.5f, 0.5f, 0.5f));
+				if (!actor->CreateTexture(vRenderer->Create2DTextureImage(path.c_str()))) // if png fails attempt jpg
+				{
+					path = "./textures/";
+					path.append(actor->GetName());
+					path.append(".jpg");
+					if (!actor->CreateTexture(vRenderer->Create2DTextureImage(path.c_str())))
+					{
+						std::cerr << "Error unhandled texure file type";
+						return false;
+					}
+				}
 
-		// BRZ actor creation
-		Actor* brz = actorPool.Acquire();
+				path = "./meshes/";
+				path.append(actor->GetName());
+				path.append(".obj"); // should only take obj
 
-		actorsLookup["brz"] = brz;
-		actorLoop.push_back(brz);
-		actorNames.push_back("BRZ");
+				if (!actor->CreateMesh(vRenderer->LoadModelIndexed(path.c_str())))
+				{
+					std::cerr << "Error unhandled mesh file type";
+					return false;
+				}
 
-		brz->CreateTexture(vRenderer->Create2DTextureImage("./textures/brz.png"));
-		brz->CreateMesh(vRenderer->LoadModelIndexed("./meshes/brz.obj"));
-		brz->CreatePipeline(*camera, lightsUBO, *vRenderer, true);
-		brz->OnCreate(Vec3(0, 0, 0), Vec3(0, 0, 0), orient);
+				actor->CreatePipeline(*camera, lightsUBO, *vRenderer, true);
+			}
+		}
+		else
+		{
 
-		// Ground cube
-		Actor* groundCube = actorPool.Acquire();
+			// Mario actor creation
+			Actor* mario = actorPool.Acquire();
 
-		actorsLookup["groundCube"] = groundCube;
-		actorLoop.push_back(groundCube);
-		actorNames.push_back("Ground Cube");
+			std::string name = "Mario";
 
-		groundCube->CreateTexture(vRenderer->Create2DTextureImage("./textures/white.png"));
-		groundCube->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Cube.obj"));
-		groundCube->CreatePipeline(*camera, lightsUBO, *vRenderer);
-		groundCube->OnCreate(Vec3(0.0f, -2.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(25.0f, 0.25f, 15.0f));
+			mario->SetName(name);
+			actorsLookup[name] = mario;
+			actorLoop.push_back(mario);
+			actorNames.push_back(name);
+
+			mario->CreateTexture(vRenderer->Create2DTextureImage("./textures/mario_fire.png"));
+			mario->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Mario.obj"));
+			mario->CreatePipeline(*camera, lightsUBO, *vRenderer, true);
+			mario->OnCreate(Vec3(0.0f, -1.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(0.5f, 0.5f, 0.5f));
+
+			// BRZ actor creation
+			Actor* brz = actorPool.Acquire();
+
+			name = "BRZ";
+
+			brz->SetName(name);
+			actorsLookup[name] = brz;
+			actorLoop.push_back(brz);
+			actorNames.push_back(name);
+
+			brz->CreateTexture(vRenderer->Create2DTextureImage("./textures/brz.png"));
+			brz->CreateMesh(vRenderer->LoadModelIndexed("./meshes/brz.obj"));
+			brz->CreatePipeline(*camera, lightsUBO, *vRenderer, true);
+			brz->OnCreate(Vec3(0, 0, 0), Vec3(0, 0, 0), orient);
+
+			// Ground cube
+			Actor* groundCube = actorPool.Acquire();
+
+			name = "Ground Cube";
+
+			groundCube->SetName(name);
+			actorsLookup[name] = groundCube;
+			actorLoop.push_back(groundCube);
+			actorNames.push_back(name);
+
+			groundCube->CreateTexture(vRenderer->Create2DTextureImage("./textures/white.png"));
+			groundCube->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Cube.obj"));
+			groundCube->CreatePipeline(*camera, lightsUBO, *vRenderer);
+			groundCube->OnCreate(Vec3(0.0f, -2.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(25.0f, 0.25f, 15.0f));
+			
+		}
 
 		/// AUDIO FILES
 		// Load mp3
@@ -119,6 +172,8 @@ bool Scene0::OnCreate() {
 		// Load m4a (should not support)
 		audioSystem.loadSoundFromFile("m4a", "./AudioFiles/soundtrack3.m4a", FMOD_DEFAULT, nullptr);
 		break;
+
+		
 	}
 	case RendererType::OPENGL:
 		break;
@@ -157,6 +212,7 @@ void Scene0::HandleEvents(const SDL_Event& sdlEvent) {
 			
 			switch (sdlEvent.key.key)
 			{
+				// Lighting controls
 			case SDLK_1:
 				// Set all lights to off
 				for (uint32_t i = 0; i < lights.numLights; ++i)
@@ -185,6 +241,7 @@ void Scene0::HandleEvents(const SDL_Event& sdlEvent) {
 				dynamic_cast<VulkanRenderer*>(renderer)->UpdateUniformBuffer<LightsData>(lights, lightsUBO); // updates buffer to apply changes
 				break;
 
+				// Audio controls
 			case SDLK_F:
 				if (!audioSystem.isSoundPlaying("flacFile"))
 				{
@@ -214,12 +271,19 @@ void Scene0::HandleEvents(const SDL_Event& sdlEvent) {
 					audioSystem.stopSound("m4aFile");
 				}
 				break;
+
+				// Actor selection controls
 			case SDLK_5:
 				highlightState ? highlightState = false : highlightState = true;
 				actorLoop[selectedActor]->SetHighlighState(highlightState);
 				break;
 			case SDLK_6:
 				selectedActor = (selectedActor + 1) % actorLoop.size();
+				break;
+
+				// StorageSystem controls
+			case SDLK_0:
+				storageSystem.Save(actorLoop);
 				break;
 			default:
 				break;
@@ -314,7 +378,7 @@ void Scene0::Update(const float deltaTime) {
 	}
 
 	// Mario spins on his own unless the player has selected him to steer with the stick
-	auto it = actorsLookup.find("mario");
+	auto it = actorsLookup.find("Mario");
 
 	if (actorLoop[selectedActor] != it->second)
 	{

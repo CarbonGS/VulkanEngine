@@ -17,6 +17,7 @@ class Scene0 : public Scene {
 private:
 	// Systems
 	Audio& audioSystem;
+	StorageSystem& storageSystem;
 	Renderer *renderer;
 
 	// Camera
@@ -50,7 +51,7 @@ private:
 
 public:
 
-	explicit Scene0(Renderer* renderer_, Audio& audioSystem_);
+	explicit Scene0(Renderer* renderer_, Audio& audioSystem_, StorageSystem& storageSystem_);
 	virtual ~Scene0();
 
 	virtual bool OnCreate() override;

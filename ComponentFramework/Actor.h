@@ -5,6 +5,8 @@
 #include <Quaternion.h>
 #include "Camera.h"
 
+#include "StorageSystem.h"
+
 using namespace MATH;
 
 class Actor
@@ -12,6 +14,7 @@ class Actor
 private:
 	Vec3 pos, vel, scale;
 	Quaternion orient;
+	std::string name;
 
 	Sampler2D texture;
 	IndexedVertexBuffer mesh;
@@ -45,10 +48,12 @@ public:
 	void SetHighlighState(const bool state);
 	void Rotate(const Quaternion& deltaOrient);
 	void Translate(const Vec3& delta);
+	void SetName(const std::string name_);
 
 	// Getters
 	// Non modifiable (or at least shouldn't be)
 	const Quaternion GetOriention() const;
+	const std::string GetName() const;
 
 	// Helpers
 
@@ -60,5 +65,10 @@ public:
 	/// <param name="renderer"> The Engines Vulkan Renderer </param>
 	/// <param name="shadowType" (OPTIONAL) > If this actor casts shadows (default false) </param>
 	void CreatePipeline(Camera& camera, const std::vector<BufferMemory> lights, VulkanRenderer& renderer, const bool shadowType = false);
+
+
+public:
+	void Serialize(Serializer& s) const;
+	void Deserialize(Serializer& s);
 };
 
