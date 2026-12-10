@@ -59,7 +59,7 @@ void Serializer::WriteString(const std::string& value)
 		std::cerr << "File is not open for writing" << std::endl;
 	}
 
-	size_t len = value.size();
+	uint32_t len = value.size();
 
 	file.write(reinterpret_cast<const char*>(&len), sizeof(len));
 	file.write(value.c_str(), len);
@@ -88,7 +88,7 @@ void Serializer::WriteFloat(float value)
 
 std::string Serializer::ReadString()
 {
-	size_t len = 0;
+	uint32_t len = 0;
 	file.read(reinterpret_cast<char*>(&len), sizeof(len));
 
 	std::string value(len, '\0');
