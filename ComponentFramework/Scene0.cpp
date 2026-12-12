@@ -157,8 +157,8 @@ bool Scene0::OnCreate() {
 			actorLoop.push_back(groundCube);
 			actorNames.push_back(name);
 
-			groundCube->CreateTexture(vRenderer->Create2DTextureImage("./textures/white.png"));
-			groundCube->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Cube.obj"));
+			groundCube->CreateTexture(vRenderer->Create2DTextureImage("./textures/Ground Cube.png"));
+			groundCube->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Ground Cube.obj"));
 			groundCube->CreatePipeline(*camera, lightsUBO, *vRenderer);
 			groundCube->OnCreate(Vec3(0.0f, -2.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(25.0f, 0.25f, 15.0f));
 			
