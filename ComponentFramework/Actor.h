@@ -54,6 +54,7 @@ public:
 	// Non modifiable (or at least shouldn't be)
 	const Quaternion GetOriention() const;
 	const std::string GetName() const;
+	const Vec3 GetPos() const;
 
 	// Helpers
 
@@ -66,8 +67,6 @@ public:
 	/// <param name="shadowType" (OPTIONAL) > If this actor casts shadows (default false) </param>
 	void CreatePipeline(Camera& camera, const std::vector<BufferMemory> lights, VulkanRenderer& renderer, const bool shadowType = false);
 
-
-public:
 	void Serialize(Serializer& s) const;
 	void Deserialize(Serializer& s);
 };

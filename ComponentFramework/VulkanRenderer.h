@@ -145,7 +145,6 @@ public: /// Member functions
     void Render();
     void RecreateSwapChain();
 
-  
 
 
     /// See VulkanSampler.cpp

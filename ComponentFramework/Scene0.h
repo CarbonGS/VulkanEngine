@@ -19,6 +19,7 @@ private:
 	Audio& audioSystem;
 	StorageSystem& storageSystem;
 	Renderer *renderer;
+	NetworkManager& network;
 
 	// Camera
 	Camera *camera;
@@ -31,6 +32,10 @@ private:
 	std::vector<std::string> actorNames; // For the ImGui display
 
 	int selectedActor;
+
+	// Mario's left-right sine wave motion (for testing network transform updates)
+	float marioOscTime = 0.0f;
+	float marioOscPrevX = 0.0f;
 
 	// Gamepad
 	SDL_Gamepad* gamepad;
@@ -51,7 +56,7 @@ private:
 
 public:
 
-	explicit Scene0(Renderer* renderer_, Audio& audioSystem_, StorageSystem& storageSystem_);
+	explicit Scene0(Renderer* renderer_, Audio& audioSystem_, StorageSystem& storageSystem_, NetworkManager& network);
 	virtual ~Scene0();
 
 	virtual bool OnCreate() override;

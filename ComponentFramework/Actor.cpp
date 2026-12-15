@@ -116,6 +116,11 @@ const std::string Actor::GetName() const
 	return name;
 }
 
+const Vec3 Actor::GetPos() const
+{
+	return pos;
+}
+
 void Actor::CreatePipeline(Camera& camera, const std::vector<BufferMemory> lights, VulkanRenderer& renderer, const bool shadowType)
 {
 	DescriptorSetBuilder DescSetBuilder(renderer.getDevice());

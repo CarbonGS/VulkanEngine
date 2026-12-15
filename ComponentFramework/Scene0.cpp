@@ -10,10 +10,10 @@
 #include <string>
 
 
-Scene0::Scene0(Renderer *renderer_, Audio& audioSystem_, StorageSystem& storageSystem_):
-	Scene(renderer_, audioSystem_),renderer(renderer_),storageSystem(storageSystem_),
+Scene0::Scene0(Renderer *renderer_, Audio& audioSystem_, StorageSystem& storageSystem_, NetworkManager& network_):
+	Scene(renderer_, audioSystem_),renderer(renderer_),storageSystem(storageSystem_), network(network_),
 	camera(nullptr), actorPool(5), audioSystem(audioSystem_),
-	selectedActor(0), stickLX(0), stickRX(0), stickLY(0), stickRY(0)
+	selectedActor(1), stickLX(0), stickRX(0), stickLY(0), stickRY(0)
 {
 	Debug::Info("Created Scene0: ", __FILE__, __LINE__);
 }
@@ -130,7 +130,7 @@ bool Scene0::OnCreate() {
 			mario->CreateTexture(vRenderer->Create2DTextureImage("./textures/mario_fire.png"));
 			mario->CreateMesh(vRenderer->LoadModelIndexed("./meshes/Mario.obj"));
 			mario->CreatePipeline(*camera, lightsUBO, *vRenderer, true);
-			mario->OnCreate(Vec3(0.0f, -1.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(0.5f, 0.5f, 0.5f));
+			mario->OnCreate(Vec3(0.0f, 2.0f, 0.0f), Vec3(0, 0, 0), orient, Vec3(0.5f, 0.5f, 0.5f));
 
 			// BRZ actor creation
 			Actor* brz = actorPool.Acquire();
@@ -204,6 +204,7 @@ void Scene0::HandleEvents(const SDL_Event& sdlEvent) {
 			if(renderer->getRendererType() == RendererType::VULKAN){
 				camera->setPerspective(Vec4(45.0f, aspectRatio, 0.5f, 100.0f));
 				dynamic_cast<VulkanRenderer*>(renderer)->RecreateSwapChain();
+				
 			}
 			break;
 
@@ -351,8 +352,6 @@ void Scene0::HandleEvents(const SDL_Event& sdlEvent) {
 
 void Scene0::Update(const float deltaTime) {
 
-	audioSystem.Update();
-
 	// Left stick: moves the camera when toggled on (click left stick), otherwise rotates the selected actor
 	const float rotationSpeed = 90.0f; // degrees per second at full stick
 	float leftStickXInput = (std::abs(stickLX) > deadzone) ? stickLX / 32768.0f : 0.0f;
@@ -385,6 +384,14 @@ void Scene0::Update(const float deltaTime) {
 		it->second->Rotate(QMath::angleAxisRotation(rotationSpeed * deltaTime, Vec3(0.0f, 1.0f, 0.0f)));
 	}
 
+	// Move Mario left/right along a sine wave over time
+	const float oscAmplitude = 3.0f; // units either side of center
+	const float oscFrequency = 0.5f; // cycles per second
+	marioOscTime += deltaTime;
+	float marioOscX = oscAmplitude * sinf(2.0f * FLOAT_PI * oscFrequency * marioOscTime);
+	it->second->Translate(Vec3(marioOscX - marioOscPrevX, 0.0f, 0.0f));
+	marioOscPrevX = marioOscX;
+
 	// Right stick: rotates the camera when toggled on (click right stick), otherwise moves the selected actor
 	float rightStickXInput = (std::abs(stickRX) > deadzone) ? stickRX / 32768.0f : 0.0f;
 	float rightStickYInput = (std::abs(stickRY) > deadzone) ? stickRY / 32768.0f : 0.0f;
@@ -410,8 +417,13 @@ void Scene0::Update(const float deltaTime) {
 	// Update all actors
 	for (auto& actor : actorLoop)
 	{
-		actor->Update(deltaTime);
+		actor->Update(deltaTime);	
 	}
+
+	audioSystem.Update();
+
+	network.Update(it->second->GetPos(), it->second->GetOriention()); // Already looking up mario this frame so we just pass it through after update
+	
 
 	/*int profilerTest = 0;
 	for (int i = 0; i < 10000000; ++i)

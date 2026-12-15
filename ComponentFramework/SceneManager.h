@@ -5,6 +5,7 @@
 #include "Renderer.h"
 #include "Audio.h"
 #include "StorageSystem.h"
+#include "NetworkManager.h"
 
 class SceneManager  {\
 public:
@@ -34,6 +35,7 @@ private:
 
 	Audio audioSystem;
 	StorageSystem storageSystem;
+	NetworkManager network;
 	Renderer* renderer;
 	unsigned int fps;
 	bool isRunning;

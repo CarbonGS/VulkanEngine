@@ -2,6 +2,7 @@
 #define SCENE_H
 #include "Renderer.h"
 #include "Audio.h"
+#include "NetworkManager.h"
 
 union SDL_Event;
 

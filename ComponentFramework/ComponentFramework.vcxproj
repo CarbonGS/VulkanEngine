@@ -85,7 +85,7 @@
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>C:\GameDev\OpenGL\lib;C:\GameDev\SDL3\lib\x86;C:\GameDev\Vulkan\lib64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>SDL3.lib;SDL3_image.lib;glew32.lib;glew32s.lib;opengl32.lib;vulkan-1.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>SDL3.lib;SDL3_net.lib;SDL3_image.lib;glew32.lib;glew32s.lib;opengl32.lib;vulkan-1.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SubSystem>Console</SubSystem>
     </Link>
   </ItemDefinitionGroup>
@@ -99,7 +99,7 @@
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>$(SolutionDir)\ComponentFramework\FMOD\core\lib\x64;$(SolutionDir)\ComponentFramework\FMOD\fsbank\lib\x64;$(SolutionDir)\ComponentFramework\FMOD\studio\lib\x64;C:\GameDev\OpenGL\lib\x64;C:\GameDev\SDL3\lib\x64;C:\GameDev\Vulkan\lib64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>fmodstudio_vc.lib;fsbank_vc.lib;fmod_vc.lib;SDL3.lib;SDL3_image.lib;glew32.lib;glew32s.lib;opengl32.lib;vulkan-1.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>fmodstudio_vc.lib;fsbank_vc.lib;fmod_vc.lib;SDL3.lib;SDL3_net.lib;SDL3_image.lib;glew32.lib;glew32s.lib;opengl32.lib;vulkan-1.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -144,6 +144,7 @@
     <ClCompile Include="imgui_widgets.cpp" />
     <ClCompile Include="MemoryMonitor.cpp" />
     <ClCompile Include="MemoryMonitor.h" />
+    <ClCompile Include="NetworkManager.cpp" />
     <ClCompile Include="Profiler.cpp" />
     <ClCompile Include="StorageSystem.cpp" />
     <ClCompile Include="VulkanCommandBuffer.cpp" />
@@ -172,6 +173,7 @@
     <ClInclude Include="imstb_rectpack.h" />
     <ClInclude Include="imstb_textedit.h" />
     <ClInclude Include="imstb_truetype.h" />
+    <ClInclude Include="NetworkManager.h" />
     <ClInclude Include="ObjectPool.h" />
     <ClInclude Include="OpenGLRenderer.h" />
     <ClInclude Include="Profiler.h" />

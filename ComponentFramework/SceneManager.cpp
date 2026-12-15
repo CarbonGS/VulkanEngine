@@ -24,11 +24,16 @@ SceneManager::~SceneManager() {
 	}
 	renderer->OnDestroy();
 	delete renderer;
+
+	network.CloseConnection();
+
 	Debug::Info("Deleting the GameSceneManager", __FILE__, __LINE__);
 
 }
 
 bool SceneManager::Initialize(std::string name_, int width_, int height_) {
+
+	network.InitalizeNetwork();
 
 	switch(rendererType){
 	case RendererType::OPENGL:
@@ -204,7 +209,7 @@ void SceneManager::BuildScene(SCENE_NUMBER scene) {
 
 	switch (scene) {
 	case SCENE0:  
-		currentScene = new Scene0(renderer, audioSystem, storageSystem);
+		currentScene = new Scene0(renderer, audioSystem, storageSystem, network);
 		status = currentScene->OnCreate();
 		break;
 
