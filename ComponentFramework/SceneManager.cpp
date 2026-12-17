@@ -131,6 +131,16 @@ void SceneManager::Run() {
 		{
 			ScopedTimer t(profilerMain, "Update");
 			currentScene->Update(timer->GetDeltaTime());
+
+			constexpr size_t pageSize = 4096;
+			constexpr size_t numPages = 2000; // 8MB, 2000 faults
+
+			void* mem = VirtualAlloc(nullptr, pageSize * numPages, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE); // Reserve range of virtual address space
+
+			for (size_t i = 0; i < numPages; ++i)
+				static_cast<char*>(mem)[i * pageSize] = 1; // touch each page once (no space in ram yet so fault appears)
+
+			VirtualFree(mem, 0, MEM_RELEASE); // clear ptr
 		}
 		{
 			ScopedTimer t(profilerMain, "Render");

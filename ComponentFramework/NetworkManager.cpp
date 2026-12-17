@@ -46,7 +46,6 @@ void NetworkManager::Update(Vec3 pos, Quaternion orient)
 	memcpy(dataBuffer, &pos, sizeof(Vec3));
 	memcpy(dataBuffer + sizeof(Vec3), &forward, sizeof(Vec3));
 	memcpy(dataBuffer + sizeof(Vec3) * 2, &up, sizeof(Vec3));
-	std::cout << "Sending pos: " << pos.x << ", " << pos.y << ", " << pos.z << std::endl;
 
 	if (!NET_SendDatagram(datagramSocket, serverAddress, SERVER_PORT, dataBuffer, static_cast<int>(dataSize))) {
 		std::cout << SDL_GetError() << std::endl;
