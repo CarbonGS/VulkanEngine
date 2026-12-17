@@ -38,13 +38,14 @@ ScopedTimer::ScopedTimer(Profiler& profiler_, const std::string& label_)
 
 ScopedTimer::~ScopedTimer()
 {
-	std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - startTime;
+
+	auto endTime = std::chrono::steady_clock::now();
+
+	std::chrono::duration<double, std::milli> elapsed = endTime - startTime;
 	profiler.AddDuration(label, elapsed);
 	
-	auto endTime = std::chrono::high_resolution_clock::now();
 	auto endCounters = OSCounters::Capture();
-
-	auto durationUs = std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime).count(); // Time it took to finish instructions (regardless of thread state) 
+	auto durationUs = std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime).count();
 	auto faultDelta = endCounters.pageFaults - startCounters.pageFaults; // Page faults that occured during code execution
 	auto cycleDelta = endCounters.cpuCycles - startCounters.cpuCycles; // CPU cycles it took to execute for thread to execute instructions
 
