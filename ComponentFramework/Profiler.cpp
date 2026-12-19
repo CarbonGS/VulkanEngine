@@ -53,5 +53,5 @@ ScopedTimer::~ScopedTimer()
 	// High durationUs and low cycles indicates sleeping or stalled thread (current code is not reason for sleeping/stall - its outside this function/s)
 	// faults, minor and major (minor is a temp paused thread that needs to assign virtual address to RAM, major is when loading from a file - data not in ram)
 
-	std::cout << "DurationUs: " << durationUs << std::endl << "Faults: " << faultDelta << std::endl << "CPU Cycles: " << cycleDelta << std::endl;
+	//std::cout << "DurationUs: " << durationUs << std::endl << "Faults: " << faultDelta << std::endl << "CPU Cycles: " << cycleDelta << std::endl;
 }

@@ -68,6 +68,20 @@ void VulkanRenderer::BeginShadowPass() {
         shadowPassInfo.pClearValues = &clearValue;
 
         vkCmdBeginRenderPass(primaryCommandBuffer.commandBuffers[i], &shadowPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+
+        VkViewport viewport{};
+        viewport.x = 0.0f;
+        viewport.y = 0.0f;
+        viewport.width = static_cast<float>(SHADOW_MAP_WIDTH);
+        viewport.height = static_cast<float>(SHADOW_MAP_HEIGHT);
+        viewport.minDepth = 0.0f;
+        viewport.maxDepth = 1.0f;
+        vkCmdSetViewport(primaryCommandBuffer.commandBuffers[i], 0, 1, &viewport);
+
+        VkRect2D scissor{};
+        scissor.offset = { 0, 0 };
+        scissor.extent = { SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT };
+        vkCmdSetScissor(primaryCommandBuffer.commandBuffers[i], 0, 1, &scissor);
     }
 }
 
